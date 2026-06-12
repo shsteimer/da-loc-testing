@@ -1,0 +1,1526 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Use Case Scenario Map — DA Localization + DA MSM</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap"
+    rel="stylesheet">
+  <style>
+    *,
+    *::before,
+    *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    :root {
+      --bg: #faf9f5;
+      --surface: #ffffff;
+      --border: #e5e3dc;
+      --text: #1c1917;
+      --text-muted: #78716c;
+      --loc: #0369a1;
+      --loc-bg: #e0f2fe;
+      --msm: #b45309;
+      --msm-bg: #fef3c7;
+      --both: #4d7c0f;
+      --both-bg: #ecfccb;
+      --neither: #78716c;
+      --neither-bg: #f5f5f4;
+      --anti: #be123c;
+      --anti-bg: #ffe4e6;
+      --tier-bg: #f0ede6;
+      --tier-border: #d6d0c8;
+    }
+
+    body {
+      font-family: 'IBM Plex Sans', sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding: 2rem 1.5rem 4rem;
+    }
+
+    header {
+      max-width: 1400px;
+      margin: 0 auto 2rem;
+    }
+
+    header h1 {
+      font-size: 1.625rem;
+      font-weight: 700;
+      line-height: 1.2;
+      margin-bottom: 0.5rem;
+    }
+
+    header p {
+      color: var(--text-muted);
+      font-size: 0.9375rem;
+      max-width: 640px;
+    }
+
+    /* Filter bar */
+    .filters {
+      max-width: 1400px;
+      margin: 0 auto 2rem;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      align-items: center;
+    }
+
+    .filter-label {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      margin-right: 0.25rem;
+    }
+
+    .filter-btn {
+      font-family: 'IBM Plex Sans', sans-serif;
+      font-size: 0.8125rem;
+      font-weight: 500;
+      padding: 0.3rem 0.875rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--border);
+      background: var(--surface);
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: border-color 0.15s, color 0.15s, background 0.15s;
+    }
+
+    .filter-btn:hover {
+      border-color: #a8a29e;
+      color: var(--text);
+    }
+
+    .filter-btn.active {
+      color: var(--text);
+      background: var(--surface);
+    }
+
+    .filter-btn[data-filter="all"].active {
+      border-color: var(--text);
+      color: var(--text);
+    }
+
+    .filter-btn[data-filter="loc"].active {
+      border-color: var(--loc);
+      color: var(--loc);
+    }
+
+    .filter-btn[data-filter="msm"].active {
+      border-color: var(--msm);
+      color: var(--msm);
+    }
+
+    .filter-btn[data-filter="both"].active {
+      border-color: var(--both);
+      color: var(--both);
+    }
+
+    .filter-btn[data-filter="neither"].active {
+      border-color: var(--neither);
+      color: var(--neither);
+    }
+
+    .filter-btn[data-filter="limit"].active {
+      border-color: var(--neither);
+      color: var(--neither);
+    }
+
+    /* Group wrappers */
+    .tier-wrapper {
+      max-width: 1400px;
+      margin: 0 auto 2.5rem;
+    }
+
+    .tier-wrapper h2 {
+      font-size: 0.8125rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 0.625rem 1rem;
+      background: var(--tier-bg);
+      border: 1px solid var(--tier-border);
+      border-radius: 8px;
+      margin-bottom: 0.5rem;
+    }
+
+    .tier-desc {
+      margin: 0 0.25rem 1rem;
+      color: var(--text-muted);
+      font-size: 0.875rem;
+      line-height: 1.45;
+      max-width: 90ch;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(450px, 1fr));
+      gap: 1rem;
+      align-items: stretch;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+      opacity: 0;
+      transform: translateY(12px);
+      transition: opacity 0.35s ease, transform 0.35s ease, box-shadow 0.15s;
+      will-change: opacity, transform;
+    }
+
+    .card.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .card:hover {
+      box-shadow: 0 2px 12px rgba(0, 0, 0, 0.07);
+    }
+
+    .card.hidden {
+      display: none;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    .card-id {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: var(--text-muted);
+      letter-spacing: 0.04em;
+      flex-shrink: 0;
+    }
+
+    .badge {
+      font-size: 0.6875rem;
+      font-weight: 600;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+
+    .badge-loc {
+      background: var(--loc-bg);
+      color: var(--loc);
+    }
+
+    .badge-msm {
+      background: var(--msm-bg);
+      color: var(--msm);
+    }
+
+    .badge-both {
+      background: var(--both-bg);
+      color: var(--both);
+    }
+
+    .badge-neither {
+      background: var(--neither-bg);
+      color: var(--neither);
+    }
+
+    .badge-anti {
+      background: var(--anti-bg);
+      color: var(--anti);
+    }
+
+    .badge-limit {
+      background: var(--neither-bg);
+      color: var(--neither);
+    }
+
+    .card-desc {
+      font-size: 0.9375rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text);
+    }
+
+    .card-diagram {
+      width: 100%;
+      overflow: visible;
+    }
+
+    /* SVG shared styles */
+    .node rect {
+      rx: 5;
+      ry: 5;
+    }
+
+    /* Legend */
+    .legend {
+      max-width: 1400px;
+      margin: 0 auto 1.5rem;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.75rem 1.25rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      gap: 1.5rem;
+    }
+
+    .legend-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+
+    .legend-label {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 10px;
+      color: var(--text-muted);
+      white-space: nowrap;
+    }
+
+    .legend-sep {
+      font-size: 0.75rem;
+      color: var(--border);
+      align-self: center;
+      margin-bottom: 1rem;
+    }
+
+    /* Responsive */
+    @media (max-width: 580px) {
+      header h1 {
+        font-size: 1.25rem;
+      }
+
+      .cards-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+
+<body>
+
+  <header>
+    <h1>Use Case Scenario Map — DA Localization + DA MSM</h1>
+    <p>An inventory of plausible content reuse scenarios across languages, regions, and sites — each scenario
+      tagged with the tool whose domain it falls in (DA Localization, DA MSM, both, or neither). The aim is a
+      semi-complete, non-opinionated, accounting of real customer use cases, not a recommendation about what to use.
+      Most Operations compose across tiers, so these are representative
+      patterns rather than every possible combination; the final group collects known limitations rather than use
+      cases.</p>
+  </header>
+
+  <!-- Legend -->
+  <div class="legend" aria-label="Visual vocabulary legend">
+    <div class="legend-item">
+      <svg width="72" height="36" viewBox="0 0 72 36" xmlns="http://www.w3.org/2000/svg">
+        <rect x="2" y="8" width="68" height="26" rx="6" fill="#f5f5f4" stroke="#78716c" stroke-width="2" />
+        <rect x="2" y="2" width="28" height="10" rx="3" fill="#f5f5f4" stroke="#78716c" stroke-width="2" />
+        <text x="16" y="9" font-family="IBM Plex Mono,monospace" font-size="8" fill="#57534e"
+          text-anchor="middle">site</text>
+      </svg>
+      <span class="legend-label">site box</span>
+    </div>
+    <div class="legend-item">
+      <svg width="56" height="36" viewBox="0 0 56 36" xmlns="http://www.w3.org/2000/svg">
+        <rect x="6" y="10" width="44" height="18" rx="4" fill="#f0f0ef" stroke="#a8a29e" stroke-width="1" />
+        <text x="28" y="23" font-family="IBM Plex Mono,monospace" font-size="9" fill="#57534e"
+          text-anchor="middle">/path</text>
+      </svg>
+      <span class="legend-label">page/path</span>
+    </div>
+    <div class="legend-sep">|</div>
+    <div class="legend-item">
+      <svg width="56" height="36" viewBox="0 0 56 36" xmlns="http://www.w3.org/2000/svg">
+        <polygon points="28,4 50,13 50,23 28,32 6,23 6,13" fill="#f5f5f4" stroke="#78716c" stroke-width="1.5" />
+        <text x="28" y="22" font-family="IBM Plex Mono,monospace" font-size="8" fill="#57534e"
+          text-anchor="middle">Tool</text>
+      </svg>
+      <span class="legend-label">tool/process</span>
+    </div>
+    <div class="legend-sep">|</div>
+    <div class="legend-item">
+      <svg width="96" height="36" viewBox="0 0 96 36" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="leg-solid" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <polygon points="0 0,7 3.5,0 7" fill="#57534e" />
+          </marker>
+        </defs>
+        <line x1="4" y1="18" x2="82" y2="18" stroke="#57534e" stroke-width="2" marker-end="url(#leg-solid)" />
+        <text x="48" y="12" font-family="IBM Plex Mono,monospace" font-size="8" fill="#57534e"
+          text-anchor="middle">cross-site</text>
+      </svg>
+      <span class="legend-label">cross-site flow</span>
+    </div>
+    <div class="legend-item">
+      <svg width="96" height="36" viewBox="0 0 96 36" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <marker id="leg-dash" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+            <polygon points="0 0,7 3.5,0 7" fill="#57534e" />
+          </marker>
+        </defs>
+        <line x1="4" y1="18" x2="82" y2="18" stroke="#57534e" stroke-width="1.5" stroke-dasharray="4 3"
+          marker-end="url(#leg-dash)" />
+        <text x="48" y="12" font-family="IBM Plex Mono,monospace" font-size="8" fill="#57534e"
+          text-anchor="middle">within-site</text>
+      </svg>
+      <span class="legend-label">within-site flow</span>
+    </div>
+  </div>
+
+  <div class="filters">
+    <span class="filter-label">Filter:</span>
+    <button class="filter-btn active" data-filter="all">All</button>
+    <button class="filter-btn" data-filter="loc">DA Loc</button>
+    <button class="filter-btn" data-filter="msm">DA MSM</button>
+    <button class="filter-btn" data-filter="both">Both</button>
+    <button class="filter-btn" data-filter="limit">Limitations</button>
+  </div>
+
+  <div class="tier-wrapper" data-tier="1">
+    <h2>Group 1 — Single Site, No Translation</h2>
+    <p class="tier-desc">One site in one language. Ranges from the no-tooling baseline to same-language content reuse
+      within that single site.</p>
+    <div class="cards-grid">
+
+      <!-- S-1.1 -->
+      <div class="card" data-tool="neither">
+        <div class="card-header">
+          <span class="card-id">S-1.1</span>
+          <span class="badge badge-neither">Neither</span>
+        </div>
+        <div class="card-desc">Single site, one language — no tooling needed.</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <!-- site box -->
+          <rect x="90" y="14" width="140" height="52" rx="6" fill="#f5f5f4" stroke="#a8a29e" stroke-width="2" />
+          <rect x="90" y="8" width="48" height="12" rx="3" fill="#f5f5f4" stroke="#a8a29e" stroke-width="2" />
+          <text x="114" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#78716c"
+            text-anchor="middle">site</text>
+          <!-- page inside -->
+          <rect x="106" y="28" width="108" height="26" rx="4" fill="#ececea" stroke="#a8a29e" stroke-width="1" />
+          <text x="160" y="45" font-family="IBM Plex Mono,monospace" font-size="11" fill="#57534e"
+            text-anchor="middle">/index</text>
+        </svg>
+      </div>
+
+      <!-- S-1.2 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-1.2</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Single site, same language — market subfolder inherits from source with local overrides
+          (no translation).</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a02d" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <!-- single site box -->
+          <rect x="6" y="14" width="308" height="58" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="6" y="8" width="28" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="20" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- /us page box -->
+          <rect x="24" y="28" width="70" height="28" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="59" y="46" font-family="IBM Plex Mono,monospace" font-size="11" fill="#0369a1"
+            text-anchor="middle">/us</text>
+          <!-- arrow to DA Loc hexagon -->
+          <line x1="94" y1="42" x2="110" y2="42" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a02d)" />
+          <!-- DA Loc rollout hexagon -->
+          <polygon points="130,28 148,35 148,49 130,56 112,49 112,35" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="130" y="44" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <!-- arrow from DA Loc to /uk page box -->
+          <line x1="148" y1="42" x2="164" y2="42" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a02d)" />
+          <!-- /uk page box -->
+          <rect x="164" y="28" width="70" height="28" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="199" y="46" font-family="IBM Plex Mono,monospace" font-size="11" fill="#0369a1"
+            text-anchor="middle">/uk</text>
+        </svg>
+      </div>
+
+      <!-- S-1.3 -->
+      <div class="card" data-tool="msm">
+        <div class="card-header">
+          <span class="card-id">S-1.3</span>
+          <span class="badge badge-msm">DA MSM</span>
+        </div>
+        <div class="card-desc">Single site, same language — a market subfolder shares source content via a live link,
+          kept in sync (no local overrides).</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a03m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- single site box -->
+          <rect x="6" y="14" width="308" height="58" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="6" y="8" width="28" height="12" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="20" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">Site</text>
+          <!-- /us page box -->
+          <rect x="24" y="28" width="70" height="28" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="59" y="46" font-family="IBM Plex Mono,monospace" font-size="11" fill="#b45309"
+            text-anchor="middle">/us</text>
+          <!-- arrow to Link hexagon -->
+          <line x1="94" y1="42" x2="110" y2="42" stroke="#b45309" stroke-width="1.5" marker-end="url(#a03m)" />
+          <!-- Link hexagon -->
+          <polygon points="130,28 148,35 148,49 130,56 112,49 112,35" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="130" y="44" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <!-- arrow from Link to /uk page box -->
+          <line x1="148" y1="42" x2="164" y2="42" stroke="#b45309" stroke-width="1.5" marker-end="url(#a03m)" />
+          <!-- /uk page box -->
+          <rect x="164" y="28" width="70" height="28" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="199" y="46" font-family="IBM Plex Mono,monospace" font-size="11" fill="#b45309"
+            text-anchor="middle">/uk</text>
+        </svg>
+      </div>
+
+
+    </div>
+  </div>
+
+  <div class="tier-wrapper" data-tier="2">
+    <h2>Group 2 — Single Site Localization</h2>
+    <p class="tier-desc">One site whose content is translated into other languages or locales, all kept within a single
+      repository.</p>
+    <div class="cards-grid">
+
+      <!-- S-2.1 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-2.1</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Multi-language, same site, translated via TMS connector.</div>
+        <svg class="card-diagram" viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a04" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <!-- single site box containing all pages -->
+          <rect x="4" y="8" width="312" height="84" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="2" width="36" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="22" y="12" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- /en page box -->
+          <rect x="14" y="36" width="44" height="28" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="36" y="54" font-family="IBM Plex Mono,monospace" font-size="11" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <line x1="58" y1="50" x2="86" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a04)" />
+          <!-- TMS hexagon -->
+          <polygon points="116,34 138,42 138,58 116,66 94,58 94,42" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="116" y="54" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <!-- output page boxes -->
+          <line x1="138" y1="44" x2="168" y2="26" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a04)" />
+          <line x1="138" y1="50" x2="168" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a04)" />
+          <line x1="138" y1="56" x2="168" y2="74" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a04)" />
+          <rect x="168" y="16" width="40" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="188" y="30" font-family="IBM Plex Mono,monospace" font-size="10" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <rect x="168" y="40" width="40" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="188" y="54" font-family="IBM Plex Mono,monospace" font-size="10" fill="#0369a1"
+            text-anchor="middle">/fr</text>
+          <rect x="168" y="64" width="40" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="188" y="78" font-family="IBM Plex Mono,monospace" font-size="10" fill="#0369a1"
+            text-anchor="middle">/es</text>
+        </svg>
+      </div>
+
+      <!-- S-2.2 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-2.2</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Locale-based — /en and /de form the base-language tier; each locale is rolled out as-is
+          or re-translated for regional differences.</div>
+        <svg class="card-diagram" viewBox="0 0 360 132" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a05" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <!-- site box -->
+          <rect x="4" y="8" width="352" height="118" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="2" width="28" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="18" y="11" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- base /en (unpublished) -->
+          <rect x="12" y="22" width="44" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="34" y="37" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- base /de (unpublished) -->
+          <rect x="12" y="86" width="44" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="34" y="101" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <!-- en -> de Translate (vertical) -->
+          <line x1="34" y1="44" x2="34" y2="56" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <polygon points="34,56 54,62 54,70 34,76 14,70 14,62" fill="#f0f9ff" stroke="#78716c" stroke-width="1.5" />
+          <text x="34" y="68" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="34" y1="76" x2="34" y2="86" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <!-- English fan -->
+          <line x1="56" y1="30" x2="158" y2="22" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <line x1="56" y1="36" x2="158" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <polygon points="180,14 200,20 200,28 180,34 160,28 160,20" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="25" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <line x1="200" y1="22" x2="248" y2="22" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <rect x="250" y="11" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="26" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en-us</text>
+          <polygon points="180,42 200,48 200,56 180,62 160,56 160,48" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="53" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="50" x2="248" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <rect x="250" y="39" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="54" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en-uk</text>
+          <!-- German fan -->
+          <line x1="56" y1="94" x2="158" y2="86" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <line x1="56" y1="100" x2="158" y2="114" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <polygon points="180,78 200,84 200,92 180,98 160,92 160,84" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="89" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <line x1="200" y1="86" x2="248" y2="86" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <rect x="250" y="75" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="90" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de-de</text>
+          <polygon points="180,106 200,112 200,120 180,126 160,120 160,112" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="117" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="114" x2="248" y2="114" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a05)" />
+          <rect x="250" y="103" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="118" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de-ch</text>
+        </svg>
+      </div>
+
+      <!-- S-2.3 -->
+      <div class="card" data-tool="both">
+        <div class="card-header">
+          <span class="card-id">S-2.3</span>
+          <span class="badge badge-both">Both</span>
+        </div>
+        <div class="card-desc">Locale-based, shared content — same-language locales share from the base via a live link;
+          differing locales are translated.</div>
+        <svg class="card-diagram" viewBox="0 0 360 132" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a27l" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+            <marker id="a27m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- site box -->
+          <rect x="4" y="8" width="352" height="118" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="2" width="28" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="18" y="11" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- base /en -->
+          <rect x="12" y="22" width="44" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="34" y="37" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- base /de -->
+          <rect x="12" y="86" width="44" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="34" y="101" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <!-- en -> de Translate (vertical) -->
+          <line x1="34" y1="44" x2="34" y2="56" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <polygon points="34,56 54,62 54,70 34,76 14,70 14,62" fill="#f0f9ff" stroke="#78716c" stroke-width="1.5" />
+          <text x="34" y="68" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="34" y1="76" x2="34" y2="86" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <!-- English fan: Link (shared) + Translate -->
+          <line x1="56" y1="30" x2="158" y2="22" stroke="#b45309" stroke-width="1.5" marker-end="url(#a27m)" />
+          <line x1="56" y1="36" x2="158" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <polygon points="180,14 200,20 200,28 180,34 160,28 160,20" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="25" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="200" y1="22" x2="248" y2="22" stroke="#b45309" stroke-width="1.5" marker-end="url(#a27m)" />
+          <rect x="250" y="11" width="58" height="22" rx="4" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="1" />
+          <text x="279" y="26" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/en-us</text>
+          <polygon points="180,42 200,48 200,56 180,62 160,56 160,48" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="53" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="50" x2="248" y2="50" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <rect x="250" y="39" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="54" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en-uk</text>
+          <!-- German fan: Link (shared) + Translate -->
+          <line x1="56" y1="94" x2="158" y2="86" stroke="#b45309" stroke-width="1.5" marker-end="url(#a27m)" />
+          <line x1="56" y1="100" x2="158" y2="114" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <polygon points="180,78 200,84 200,92 180,98 160,92 160,84" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="89" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="200" y1="86" x2="248" y2="86" stroke="#b45309" stroke-width="1.5" marker-end="url(#a27m)" />
+          <rect x="250" y="75" width="58" height="22" rx="4" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="1" />
+          <text x="279" y="90" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/de-de</text>
+          <polygon points="180,106 200,112 200,120 180,126 160,120 160,112" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="117" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="114" x2="248" y2="114" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a27l)" />
+          <rect x="250" y="103" width="58" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="279" y="118" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de-ch</text>
+        </svg>
+      </div>
+
+      <!-- S-2.4 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-2.4</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Region-based — each region holds its own language source; roll out and translate within
+          that region.</div>
+        <svg class="card-diagram" viewBox="0 0 320 100" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a06" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <!-- single site box -->
+          <rect x="4" y="8" width="312" height="84" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="2" width="28" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="18" y="12" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- /us/en source box -->
+          <rect x="14" y="34" width="60" height="28" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="44" y="52" font-family="IBM Plex Mono,monospace" font-size="10" fill="#0369a1"
+            text-anchor="middle">/us/en</text>
+          <!-- arrow to DA Loc hexagon -->
+          <line x1="74" y1="48" x2="96" y2="48" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a06)" />
+          <!-- DA Loc hexagon -->
+          <polygon points="122,32 142,40 142,56 122,64 102,56 102,40" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="122" y="50" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <!-- arrows to regional outputs -->
+          <line x1="142" y1="42" x2="170" y2="26" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a06)" />
+          <line x1="142" y1="56" x2="170" y2="72" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a06)" />
+          <!-- /emea/en box -->
+          <rect x="170" y="14" width="66" height="24" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="203" y="30" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/emea/en</text>
+          <!-- /apac/en box -->
+          <rect x="170" y="58" width="66" height="24" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="203" y="74" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/apac/en</text>
+        </svg>
+      </div>
+
+      <!-- S-2.5 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-2.5</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Multi-level — operations chain across tiers: roll out to a regional source, translate,
+          then roll out to country sub-locales.</div>
+        <svg class="card-diagram" viewBox="0 -6 400 106" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a2d5" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <rect x="4" y="14" width="392" height="82" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="8" width="28" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="18" y="17" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">Site</text>
+          <!-- /us/en -->
+          <rect x="6" y="42" width="46" height="26" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="29" y="59" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">/us/en</text>
+          <line x1="52" y1="55" x2="56" y2="55" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- Rollout 1 -->
+          <polygon points="76,43 96,49 96,61 76,67 56,61 56,49" fill="#f0f9ff" stroke="#78716c" stroke-width="1.5" />
+          <text x="76" y="57" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <line x1="96" y1="55" x2="108" y2="55" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- /emea/en -->
+          <rect x="108" y="42" width="58" height="26" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="137" y="59" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">/emea/en</text>
+          <line x1="166" y1="55" x2="176" y2="55" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- Translate -->
+          <polygon points="198,43 220,49 220,61 198,67 176,61 176,49" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="198" y="57" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="220" y1="55" x2="232" y2="55" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- /emea/de -->
+          <rect x="232" y="42" width="56" height="26" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="260" y="59" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1"
+            text-anchor="middle">/emea/de</text>
+          <line x1="288" y1="55" x2="298" y2="55" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- Rollout 2 -->
+          <polygon points="318,43 338,49 338,61 318,67 298,61 298,49" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="318" y="57" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <!-- branch arrows -->
+          <line x1="338" y1="49" x2="354" y2="34" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <line x1="338" y1="61" x2="354" y2="76" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a2d5)" />
+          <!-- /emea/de/ch -->
+          <rect x="354" y="22" width="38" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="373" y="37" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">/de/ch</text>
+          <!-- /emea/de/at -->
+          <rect x="354" y="64" width="38" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="373" y="79" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">/de/at</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="tier-wrapper" data-tier="3">
+    <h2>Group 3 — Multi-Site Localization</h2>
+    <p class="tier-desc">Content translated across separate sites — a distinct repository or subdomain per language,
+      locale, or market. The goal is localized content.</p>
+    <div class="cards-grid">
+
+      <!-- S-3.1 -->
+      <div class="card" data-tool="loc">
+        <div class="card-header">
+          <span class="card-id">S-3.1</span>
+          <span class="badge badge-loc">DA Loc</span>
+        </div>
+        <div class="card-desc">Language-based sites — one site per language, each translated from a single source site.
+        </div>
+        <svg class="card-diagram" viewBox="0 -6 360 106" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a31" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+          </defs>
+          <!-- source site -->
+          <rect x="4" y="20" width="74" height="60" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="14" width="58" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="33" y="24" font-family="IBM Plex Mono,monospace" font-size="8" fill="#0369a1" text-anchor="middle">en
+            site</text>
+          <rect x="14" y="40" width="54" height="26" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="41" y="57" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/index</text>
+          <!-- Translate hexagon -->
+          <line x1="78" y1="50" x2="100" y2="50" stroke="#0369a1" stroke-width="2" marker-end="url(#a31)" />
+          <polygon points="124,34 146,42 146,58 124,66 102,58 102,42" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="124" y="53" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <!-- arrows to language sites -->
+          <line x1="146" y1="44" x2="184" y2="20" stroke="#0369a1" stroke-width="2" marker-end="url(#a31)" />
+          <line x1="146" y1="50" x2="184" y2="51" stroke="#0369a1" stroke-width="2" marker-end="url(#a31)" />
+          <line x1="146" y1="56" x2="184" y2="82" stroke="#0369a1" stroke-width="2" marker-end="url(#a31)" />
+          <!-- de.domain -->
+          <rect x="186" y="2" width="72" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="186" y="-4" width="52" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="212" y="4" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1" text-anchor="middle">de
+            site</text>
+          <text x="222" y="21" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/index</text>
+          <!-- fr.domain -->
+          <rect x="186" y="36" width="72" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="186" y="30" width="52" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="212" y="38" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">fr site</text>
+          <text x="222" y="55" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/index</text>
+          <!-- es.domain -->
+          <rect x="186" y="70" width="72" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="186" y="64" width="52" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="212" y="72" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">es site</text>
+          <text x="222" y="89" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/index</text>
+        </svg>
+      </div>
+
+      <!-- S-3.2 -->
+      <div class="card" data-tool="both">
+        <div class="card-header">
+          <span class="card-id">S-3.2</span>
+          <span class="badge badge-both">Both</span>
+        </div>
+        <div class="card-desc">Locale-based sites — a base-language site per language, then a site per locale. Each
+          locale
+          either reuses the one translation via Link (one translation, many locales) or is re-translated for regional
+          differences.</div>
+        <svg class="card-diagram" viewBox="0 -6 384 156" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a32l" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+            <marker id="a32m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- base en.domain (unpublished) -->
+          <rect x="6" y="20" width="60" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="6" y="14" width="56" height="11" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="34" y="22" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1" text-anchor="middle">en
+            site</text>
+          <text x="34" y="41" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- base de.domain (unpublished) -->
+          <rect x="6" y="92" width="60" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="6" y="86" width="56" height="11" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="34" y="94" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1" text-anchor="middle">de
+            site</text>
+          <text x="34" y="113" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <!-- en -> de Translate (vertical) -->
+          <line x1="34" y1="50" x2="34" y2="60" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <polygon points="34,60 54,65 54,73 34,78 14,73 14,65" fill="#f0f9ff" stroke="#78716c" stroke-width="1.5" />
+          <text x="34" y="71" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="34" y1="78" x2="34" y2="92" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <!-- English: Link -> en-us site -->
+          <line x1="66" y1="30" x2="158" y2="24" stroke="#b45309" stroke-width="2" marker-end="url(#a32m)" />
+          <polygon points="180,15 200,21 200,29 180,35 160,29 160,21" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="26" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="200" y1="24" x2="248" y2="22" stroke="#b45309" stroke-width="2" marker-end="url(#a32m)" />
+          <rect x="250" y="8" width="80" height="30" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="250" y="2" width="68" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="284" y="10" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">en-us site</text>
+          <text x="290" y="27" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/en</text>
+          <!-- English: Translate -> en-uk.domain -->
+          <line x1="66" y1="38" x2="158" y2="54" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <polygon points="180,46 200,52 200,60 180,66 160,60 160,52" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="57" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="54" x2="248" y2="54" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <rect x="250" y="43" width="80" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="250" y="37" width="68" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="284" y="45" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">en-uk site</text>
+          <text x="290" y="62" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- German: Link -> de-de site -->
+          <line x1="66" y1="100" x2="158" y2="96" stroke="#b45309" stroke-width="2" marker-end="url(#a32m)" />
+          <polygon points="180,87 200,93 200,101 180,107 160,101 160,93" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="98" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="200" y1="96" x2="248" y2="94" stroke="#b45309" stroke-width="2" marker-end="url(#a32m)" />
+          <rect x="250" y="80" width="80" height="30" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="250" y="74" width="68" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="284" y="82" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">de-de site</text>
+          <text x="290" y="99" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/de</text>
+          <!-- German: Translate -> de-ch.domain -->
+          <line x1="66" y1="108" x2="158" y2="126" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <polygon points="180,118 200,124 200,132 180,138 160,132 160,124" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="180" y="129" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="200" y1="126" x2="248" y2="126" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a32l)" />
+          <rect x="250" y="115" width="80" height="30" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="250" y="109" width="68" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="284" y="117" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">de-ch site</text>
+          <text x="290" y="134" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+        </svg>
+      </div>
+
+      <!-- S-3.3 -->
+      <div class="card" data-tool="both">
+        <div class="card-header">
+          <span class="card-id">S-3.3</span>
+          <span class="badge badge-both">Both</span>
+        </div>
+        <div class="card-desc">Market-hub sites — roll the source into a regional hub for market-specific overrides,
+          then to per-locale sites, shared as-is or translated.</div>
+        <svg class="card-diagram" viewBox="0 12 380 116" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a33l" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+            <marker id="a33m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- us site (global source) -->
+          <rect x="4" y="50" width="54" height="40" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="44" width="50" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="29" y="53" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1" text-anchor="middle">us
+            site</text>
+          <rect x="12" y="62" width="38" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="31" y="76" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- Rollout into market hub -->
+          <line x1="58" y1="70" x2="70" y2="70" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <polygon points="92,60 112,67 112,77 92,84 72,77 72,67" fill="#f0f9ff" stroke="#78716c" stroke-width="1.5" />
+          <text x="92" y="73" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#57534e"
+            text-anchor="middle">Rollout</text>
+          <line x1="112" y1="70" x2="124" y2="70" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <!-- emea hub (unpublished) -->
+          <rect x="124" y="50" width="60" height="40" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="124" y="44" width="52" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="150" y="53" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">emea site</text>
+          <text x="152" y="70" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <text x="152" y="83" font-family="IBM Plex Sans,sans-serif" font-size="6.5" fill="#78716c"
+            text-anchor="middle">+ overrides</text>
+          <!-- shared-as-is locale (Link) -->
+          <line x1="184" y1="58" x2="208" y2="46" stroke="#b45309" stroke-width="2" marker-end="url(#a33m)" />
+          <polygon points="228,33 246,39 246,47 228,53 210,47 210,39" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="228" y="46" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="246" y1="43" x2="268" y2="37" stroke="#b45309" stroke-width="2" marker-end="url(#a33m)" />
+          <rect x="270" y="22" width="72" height="28" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="270" y="16" width="58" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="299" y="24" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">en-gb site</text>
+          <text x="306" y="41" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/en</text>
+          <!-- translated locale (de-de) -->
+          <line x1="184" y1="70" x2="206" y2="70" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <polygon points="228,62 246,68 246,78 228,84 210,78 210,68" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="228" y="73" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="246" y1="70" x2="268" y2="70" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <rect x="270" y="56" width="72" height="28" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="270" y="50" width="58" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="299" y="58" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">de-de site</text>
+          <text x="306" y="75" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <!-- translated locale (fr-fr) -->
+          <line x1="184" y1="78" x2="206" y2="104" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <polygon points="228,98 246,104 246,114 228,120 210,114 210,104" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="228" y="109" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="246" y1="110" x2="268" y2="110" stroke="#0369a1" stroke-width="2" marker-end="url(#a33l)" />
+          <rect x="270" y="96" width="72" height="28" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="270" y="90" width="58" height="10" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="299" y="98" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">fr-fr site</text>
+          <text x="306" y="115" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/fr</text>
+        </svg>
+      </div>
+
+      <!-- S-3.4 -->
+      <div class="card" data-tool="both">
+        <div class="card-header">
+          <span class="card-id">S-3.4</span>
+          <span class="badge badge-both">Both</span>
+        </div>
+        <div class="card-desc">Market/region sites — each holds its languages and countries as internal paths, with the
+          source language shared in and translated inside the site.</div>
+        <svg class="card-diagram" viewBox="0 -4 340 140" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a34l" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#0369a1" />
+            </marker>
+            <marker id="a34m" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- us site (global source) -->
+          <rect x="4" y="46" width="54" height="44" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="4" y="40" width="50" height="12" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="29" y="49" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1" text-anchor="middle">us
+            site</text>
+          <rect x="12" y="58" width="38" height="22" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="31" y="73" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/en</text>
+          <!-- Link into market sites -->
+          <line x1="58" y1="58" x2="80" y2="49" stroke="#b45309" stroke-width="2" marker-end="url(#a34m)" />
+          <polygon points="100,40 118,46 118,54 100,60 82,54 82,46" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="100" y="51" font-family="IBM Plex Sans,sans-serif" font-size="6.5" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="118" y1="48" x2="150" y2="38" stroke="#b45309" stroke-width="2" marker-end="url(#a34m)" />
+          <line x1="58" y1="74" x2="80" y2="84" stroke="#b45309" stroke-width="2" marker-end="url(#a34m)" />
+          <polygon points="100,82 118,88 118,96 100,102 82,96 82,88" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="100" y="93" font-family="IBM Plex Sans,sans-serif" font-size="6.5" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="118" y1="90" x2="150" y2="106" stroke="#b45309" stroke-width="2" marker-end="url(#a34m)" />
+          <!-- emea market site (published) -->
+          <rect x="152" y="8" width="180" height="64" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="152" y="2" width="58" height="11" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="181" y="10" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">emea site</text>
+          <rect x="160" y="30" width="34" height="22" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="177" y="45" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/en</text>
+          <line x1="194" y1="40" x2="200" y2="40" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a34l)" />
+          <polygon points="216,32 232,38 232,48 216,54 200,48 200,38" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="216" y="43" font-family="IBM Plex Sans,sans-serif" font-size="6.5" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="232" y1="38" x2="254" y2="28" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a34l)" />
+          <line x1="232" y1="48" x2="254" y2="56" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a34l)" />
+          <rect x="256" y="18" width="64" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="288" y="32" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/de</text>
+          <rect x="256" y="46" width="64" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="288" y="60" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/fr</text>
+          <!-- apac market site (published) -->
+          <rect x="152" y="80" width="180" height="52" rx="6" fill="rgba(3,105,161,0.04)" stroke="#0369a1"
+            stroke-width="2" />
+          <rect x="152" y="74" width="58" height="11" rx="3" fill="#e0f2fe" stroke="#0369a1" stroke-width="2" />
+          <text x="181" y="82" font-family="IBM Plex Mono,monospace" font-size="7" fill="#0369a1"
+            text-anchor="middle">apac site</text>
+          <rect x="160" y="96" width="34" height="22" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="177" y="111" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/en</text>
+          <line x1="194" y1="107" x2="200" y2="107" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a34l)" />
+          <polygon points="216,99 232,105 232,115 216,121 200,115 200,105" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="216" y="110" font-family="IBM Plex Sans,sans-serif" font-size="6.5" fill="#57534e"
+            text-anchor="middle">Translate</text>
+          <line x1="232" y1="107" x2="254" y2="107" stroke="#0369a1" stroke-width="1.5" marker-end="url(#a34l)" />
+          <rect x="256" y="97" width="64" height="20" rx="4" fill="#e0f2fe" stroke="#0369a1" stroke-width="1" />
+          <text x="288" y="111" font-family="IBM Plex Mono,monospace" font-size="9" fill="#0369a1"
+            text-anchor="middle">/ja</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="tier-wrapper" data-tier="4">
+    <h2>Group 4 — Multi-Site Content Sharing</h2>
+    <p class="tier-desc">Same-language content shared across separate sites via live links. Cards differ by how much is
+      shared — the whole site, a section, or the whole site with per-page exceptions.</p>
+    <div class="cards-grid">
+
+      <!-- S-4.1 -->
+      <div class="card" data-tool="msm">
+        <div class="card-header">
+          <span class="card-id">S-4.1</span>
+          <span class="badge badge-msm">DA MSM</span>
+        </div>
+        <div class="card-desc">Full sharing — the entire source site is live-copied to multiple sites; every page stays
+          in
+          sync with no local changes.</div>
+        <svg class="card-diagram" viewBox="0 -6 360 108" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a09" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- Source site -->
+          <rect x="4" y="14" width="80" height="72" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="4" y="8" width="44" height="12" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="26" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">Source</text>
+          <rect x="14" y="30" width="60" height="44" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="44" y="56" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">all pages</text>
+          <!-- arrow source -> Link hexagon -->
+          <line x1="84" y1="50" x2="103" y2="50" stroke="#b45309" stroke-width="2" marker-end="url(#a09)" />
+          <!-- Link hexagon -->
+          <polygon points="124,38 142,45 142,55 124,62 106,55 106,45" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="124" y="53" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <!-- fan-out arrows Link -> sites -->
+          <line x1="142" y1="50" x2="168" y2="22" stroke="#b45309" stroke-width="2" marker-end="url(#a09)" />
+          <line x1="142" y1="50" x2="168" y2="50" stroke="#b45309" stroke-width="2" marker-end="url(#a09)" />
+          <line x1="142" y1="50" x2="168" y2="78" stroke="#b45309" stroke-width="2" marker-end="url(#a09)" />
+          <!-- Site A -->
+          <rect x="170" y="4" width="80" height="30" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="170" y="-2" width="44" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="192" y="6" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">Site A</text>
+          <rect x="180" y="12" width="62" height="18" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="211" y="24" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">all pages</text>
+          <!-- Site B -->
+          <rect x="170" y="35" width="80" height="30" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="170" y="29" width="44" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="192" y="37" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">Site B</text>
+          <rect x="180" y="43" width="62" height="18" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="211" y="55" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">all pages</text>
+          <!-- Site C -->
+          <rect x="170" y="66" width="80" height="30" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="170" y="60" width="44" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="192" y="68" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">Site C</text>
+          <rect x="180" y="74" width="62" height="18" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="211" y="86" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">all pages</text>
+        </svg>
+      </div>
+
+      <!-- S-4.2 -->
+      <div class="card" data-tool="msm">
+        <div class="card-header">
+          <span class="card-id">S-4.2</span>
+          <span class="badge badge-msm">DA MSM</span>
+        </div>
+        <div class="card-desc">Full sharing with exceptions — the site is linked, but selected pages are detached for
+          local
+          overrides (minimal breaking of inheritance).</div>
+        <svg class="card-diagram" viewBox="0 -6 360 108" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a10s" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+            <marker id="a10r" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#be123c" />
+            </marker>
+          </defs>
+          <!-- Source site -->
+          <rect x="4" y="14" width="80" height="78" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="4" y="8" width="44" height="12" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="26" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">Source</text>
+          <rect x="14" y="26" width="62" height="18" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="45" y="38" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/index</text>
+          <rect x="14" y="48" width="62" height="18" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="45" y="60" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/about</text>
+          <rect x="14" y="70" width="62" height="16" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="45" y="81" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/careers</text>
+          <!-- linked pages -> Link hexagon -->
+          <line x1="76" y1="47" x2="94" y2="47" stroke="#b45309" stroke-width="2" marker-end="url(#a10s)" />
+          <polygon points="114,35 132,42 132,52 114,59 96,52 96,42" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="114" y="50" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <line x1="132" y1="47" x2="160" y2="30" stroke="#b45309" stroke-width="2" marker-end="url(#a10s)" />
+          <line x1="132" y1="47" x2="160" y2="52" stroke="#b45309" stroke-width="2" marker-end="url(#a10s)" />
+          <!-- detached page (red dashed) -->
+          <line x1="76" y1="78" x2="160" y2="80" stroke="#be123c" stroke-width="1.5" stroke-dasharray="4 3"
+            marker-end="url(#a10r)" />
+          <text x="118" y="92" font-family="IBM Plex Sans,sans-serif" font-size="7" fill="#be123c"
+            text-anchor="middle">detached</text>
+          <!-- Site A -->
+          <rect x="160" y="10" width="96" height="84" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="160" y="4" width="44" height="12" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="182" y="14" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">Site A</text>
+          <rect x="170" y="20" width="76" height="20" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="208" y="34" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/index</text>
+          <rect x="170" y="44" width="76" height="20" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="208" y="58" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/about</text>
+          <rect x="170" y="68" width="76" height="20" rx="4" fill="#fff1f2" stroke="#be123c" stroke-width="1" />
+          <text x="208" y="82" font-family="IBM Plex Mono,monospace" font-size="9" fill="#be123c"
+            text-anchor="middle">/careers ✂ local</text>
+        </svg>
+      </div>
+
+      <!-- S-4.3 -->
+      <div class="card" data-tool="msm">
+        <div class="card-header">
+          <span class="card-id">S-4.3</span>
+          <span class="badge badge-msm">DA MSM</span>
+        </div>
+        <div class="card-desc">Section sharing — only a subtree (e.g. /products) is live-copied across sites; the rest
+          of each
+          site is authored independently.</div>
+        <svg class="card-diagram" viewBox="0 -6 360 108" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a15" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#b45309" />
+            </marker>
+          </defs>
+          <!-- Source site -->
+          <rect x="4" y="14" width="88" height="74" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="4" y="8" width="44" height="12" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="26" y="18" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">Source</text>
+          <!-- other pages (independent) -->
+          <rect x="14" y="26" width="68" height="18" rx="4" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1"
+            stroke-dasharray="3,2" />
+          <text x="48" y="39" font-family="IBM Plex Mono,monospace" font-size="8" fill="#78716c"
+            text-anchor="middle">other pages</text>
+          <!-- /products (shared) -->
+          <rect x="14" y="50" width="68" height="26" rx="4" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="48" y="67" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/products</text>
+          <!-- arrow /products -> Link hexagon -->
+          <line x1="82" y1="61" x2="98" y2="57" stroke="#b45309" stroke-width="2" marker-end="url(#a15)" />
+          <polygon points="115,45 133,52 133,62 115,69 97,62 97,52" fill="#f0f9ff" stroke="#78716c"
+            stroke-width="1.5" />
+          <text x="115" y="60" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#57534e"
+            text-anchor="middle">Link</text>
+          <!-- fan-out arrows Link -> site subtrees -->
+          <line x1="133" y1="53" x2="164" y2="35" stroke="#b45309" stroke-width="2" marker-end="url(#a15)" />
+          <line x1="133" y1="61" x2="164" y2="83" stroke="#b45309" stroke-width="2" marker-end="url(#a15)" />
+          <!-- Site A -->
+          <rect x="166" y="6" width="94" height="42" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="166" y="0" width="44" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="188" y="8" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">Site A</text>
+          <rect x="176" y="12" width="74" height="12" rx="3" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1"
+            stroke-dasharray="3,2" />
+          <text x="213" y="21" font-family="IBM Plex Mono,monospace" font-size="7" fill="#78716c"
+            text-anchor="middle">local pages</text>
+          <rect x="176" y="26" width="74" height="18" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="213" y="39" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/products</text>
+          <!-- Site B -->
+          <rect x="166" y="54" width="94" height="42" rx="6" fill="rgba(180,83,9,0.05)" stroke="#b45309"
+            stroke-width="2" />
+          <rect x="166" y="48" width="44" height="10" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="2" />
+          <text x="188" y="56" font-family="IBM Plex Mono,monospace" font-size="7" fill="#b45309"
+            text-anchor="middle">Site B</text>
+          <rect x="176" y="60" width="74" height="12" rx="3" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1"
+            stroke-dasharray="3,2" />
+          <text x="213" y="69" font-family="IBM Plex Mono,monospace" font-size="7" fill="#78716c"
+            text-anchor="middle">local pages</text>
+          <rect x="176" y="74" width="74" height="18" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="213" y="87" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/products</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="tier-wrapper" data-tier="5">
+    <h2>Group 5 — Known Limitations</h2>
+    <p class="tier-desc">Not use cases — things we already know don't work cleanly today: capability gaps and scope
+      boundaries. Workarounds and guidance come later.</p>
+    <div class="cards-grid">
+
+      <!-- S-5.1 -->
+      <div class="card" data-tool="limit">
+        <div class="card-header">
+          <span class="card-id">S-5.1</span>
+          <span class="badge badge-limit">Limitations</span>
+        </div>
+        <div class="card-desc">Field-level override on a linked page — DA MSM overrides at page level only; DA Loc has
+          no
+          field-level override concept.</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <rect x="60" y="8" width="200" height="64" rx="6" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5" />
+          <text x="160" y="24" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#78716c"
+            text-anchor="middle">linked page</text>
+          <!-- inherited field -->
+          <rect x="76" y="30" width="168" height="14" rx="3" fill="#fef3c7" stroke="#b45309" stroke-width="1" />
+          <text x="160" y="41" font-family="IBM Plex Mono,monospace" font-size="8" fill="#b45309"
+            text-anchor="middle">field A (inherited)</text>
+          <!-- field that cannot be overridden -->
+          <rect x="76" y="48" width="168" height="14" rx="3" fill="#fff1f2" stroke="#be123c" stroke-width="1.5" />
+          <text x="140" y="59" font-family="IBM Plex Mono,monospace" font-size="8" fill="#be123c"
+            text-anchor="middle">field B (override)</text>
+          <!-- X marking unsupported -->
+          <line x1="228" y1="50" x2="238" y2="60" stroke="#be123c" stroke-width="2" />
+          <line x1="238" y1="50" x2="228" y2="60" stroke="#be123c" stroke-width="2" />
+        </svg>
+      </div>
+
+      <!-- S-5.2 -->
+      <div class="card" data-tool="limit">
+        <div class="card-header">
+          <span class="card-id">S-5.2</span>
+          <span class="badge badge-limit">Limitations</span>
+        </div>
+        <div class="card-desc">Moving or renaming a source page breaks its live-copy link references — known-hard in DA
+          MSM;
+          workaround guidance deferred.</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a25" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#be123c" />
+            </marker>
+            <marker id="a25g" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#78716c" />
+            </marker>
+          </defs>
+          <rect x="4" y="6" width="76" height="24" rx="5" fill="#f5f5f4" stroke="#a8a29e" stroke-width="1.5"
+            stroke-dasharray="4,2" />
+          <text x="42" y="22" font-family="IBM Plex Mono,monospace" font-size="9" fill="#a8a29e"
+            text-anchor="middle">/page-old</text>
+          <line x1="42" y1="30" x2="42" y2="48" stroke="#78716c" stroke-width="1.5" marker-end="url(#a25g)" />
+          <text x="58" y="42" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#78716c">moved</text>
+          <rect x="4" y="48" width="76" height="24" rx="5" fill="#fef3c7" stroke="#b45309" stroke-width="1.5" />
+          <text x="42" y="64" font-family="IBM Plex Mono,monospace" font-size="9" fill="#b45309"
+            text-anchor="middle">/page-new</text>
+          <!-- broken link to live copy -->
+          <line x1="80" y1="18" x2="160" y2="18" stroke="#be123c" stroke-width="1.5" stroke-dasharray="4,3" />
+          <line x1="160" y1="18" x2="160" y2="52" stroke="#be123c" stroke-width="1.5" stroke-dasharray="4,3"
+            marker-end="url(#a25)" />
+          <rect x="160" y="52" width="80" height="24" rx="5" fill="#fff1f2" stroke="#be123c" stroke-width="1.5" />
+          <text x="200" y="64" font-family="IBM Plex Mono,monospace" font-size="9" fill="#be123c"
+            text-anchor="middle">linked copy</text>
+          <!-- break icon -->
+          <text x="116" y="15" font-family="IBM Plex Sans,sans-serif" font-size="10" fill="#be123c"
+            text-anchor="middle">⚡</text>
+        </svg>
+      </div>
+
+      <!-- S-5.3 -->
+      <div class="card" data-tool="limit">
+        <div class="card-header">
+          <span class="card-id">S-5.3</span>
+          <span class="badge badge-limit">Limitations</span>
+        </div>
+        <div class="card-desc">Repoless multi-site shares code, not content — outside the scope of DA MSM / DA Loc;
+          called out
+          to disambiguate.</div>
+        <svg class="card-diagram" viewBox="0 0 320 80" xmlns="http://www.w3.org/2000/svg">
+          <defs>
+            <marker id="a27" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+              <polygon points="0 0,7 3.5,0 7" fill="#78716c" />
+            </marker>
+          </defs>
+          <!-- GitHub repo -->
+          <rect x="4" y="20" width="76" height="40" rx="5" fill="#f5f5f4" stroke="#78716c" stroke-width="1.5" />
+          <text x="42" y="37" font-family="IBM Plex Sans,sans-serif" font-size="9" fill="#78716c"
+            text-anchor="middle">GitHub</text>
+          <text x="42" y="52" font-family="IBM Plex Mono,monospace" font-size="9" fill="#78716c"
+            text-anchor="middle">repo</text>
+          <line x1="80" y1="32" x2="136" y2="20" stroke="#78716c" stroke-width="1.5" marker-end="url(#a27)" />
+          <line x1="80" y1="48" x2="136" y2="60" stroke="#78716c" stroke-width="1.5" marker-end="url(#a27)" />
+          <text x="108" y="42" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#78716c"
+            text-anchor="middle">code</text>
+          <rect x="136" y="10" width="60" height="22" rx="5" fill="#f5f5f4" stroke="#78716c" stroke-width="1.5" />
+          <text x="166" y="25" font-family="IBM Plex Mono,monospace" font-size="10" fill="#78716c"
+            text-anchor="middle">Site A</text>
+          <rect x="136" y="48" width="60" height="22" rx="5" fill="#f5f5f4" stroke="#78716c" stroke-width="1.5" />
+          <text x="166" y="63" font-family="IBM Plex Mono,monospace" font-size="10" fill="#78716c"
+            text-anchor="middle">Site B</text>
+          <!-- "≠ MSM" label -->
+          <text x="220" y="40" font-family="IBM Plex Sans,sans-serif" font-size="11" fill="#78716c"
+            text-anchor="middle">≠ MSM</text>
+          <text x="220" y="54" font-family="IBM Plex Sans,sans-serif" font-size="8" fill="#a8a29e"
+            text-anchor="middle">(content)</text>
+        </svg>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    // Staggered fade-in for cards
+    const cards = document.querySelectorAll('.card');
+    cards.forEach((card, i) => {
+      setTimeout(() => card.classList.add('visible'), 40 + i * 28);
+    });
+
+    // Filter logic
+    const filterBtns = document.querySelectorAll('.filter-btn');
+    let current = 'all';
+
+    function applyFilter(filter) {
+      current = filter;
+      filterBtns.forEach(b => b.classList.toggle('active', b.dataset.filter === filter));
+
+      cards.forEach(card => {
+        if (filter === 'all' || card.dataset.tool === filter) {
+          card.classList.remove('hidden');
+        } else {
+          card.classList.add('hidden');
+        }
+      });
+
+      // Hide/show group wrappers based on visible cards
+      document.querySelectorAll('.tier-wrapper').forEach(wrapper => {
+        const hasVisible = [...wrapper.querySelectorAll('.card')].some(c => !c.classList.contains('hidden'));
+        wrapper.style.display = hasVisible ? '' : 'none';
+      });
+    }
+
+    filterBtns.forEach(btn => {
+      btn.addEventListener('click', () => applyFilter(btn.dataset.filter));
+    });
+  </script>
+
+</body>
+
+</html>
